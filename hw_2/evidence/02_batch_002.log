@@ -1,0 +1,27 @@
+[2026-12-17T01:06:03.369+0000] {earthquakes.py:39} INFO - Batch batch_002, source events: 70
+[2026-12-17T01:06:03.537+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=extract_to_stg, run_id=manual__2026-12-17T01:05:49+00:00, execution_date=20261217T010549, start_date=20261217T010602, end_date=20261217T010603
+
+[2026-12-17T01:06:05.196+0000] {earthquakes.py:67} INFO - Batch batch_002 passed quality checks for 70 events
+[2026-12-17T01:06:05.238+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=check_quality, run_id=manual__2026-12-17T01:05:49+00:00, execution_date=20261217T010549, start_date=20261217T010604, end_date=20261217T010605
+
+[2026-12-17T01:06:07.443+0000] {earthquakes.py:87} INFO - Batch batch_002, inserted or updated: 70, ODS rows: 126, unique IDs: 126
+[2026-12-17T01:06:07.467+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=load_ods, run_id=manual__2026-12-17T01:05:49+00:00, execution_date=20261217T010549, start_date=20261217T010606, end_date=20261217T010607
+
+SELECT batch_id, jsonb_array_length(payload->'features') AS source_events,
+       processed_at IS NOT NULL AS processed
+FROM stg.earthquake_batches
+ORDER BY batch_id;
+ batch_id  | source_events | processed
+-----------+---------------+-----------
+ batch_001 |            56 | t
+ batch_002 |            70 | t
+(2 rows)
+
+
+SELECT count(*) AS total_rows, count(DISTINCT event_id) AS unique_ids,
+       count(*) - count(DISTINCT event_id) AS duplicates
+FROM ods.earthquakes;
+ total_rows | unique_ids | duplicates
+------------+------------+------------
+        126 |        126 |          0
+(1 row)

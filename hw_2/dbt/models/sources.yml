@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: stg
+    tables:
+      - name: earthquake_batches
+  - name: ods
+    tables:
+      - name: earthquakes

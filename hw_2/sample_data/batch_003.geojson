@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "title": "Simulated magnitude revision",
+    "count": 1
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "us7000rrd6",
+      "properties": {
+        "type": "earthquake",
+        "mag": 4.7,
+        "place": "South Sandwich Islands region",
+        "time": 1767230720926,
+        "updated": 1775686319040
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-28.1811, -56.177, 118.207]
+      }
+    }
+  ]
+}

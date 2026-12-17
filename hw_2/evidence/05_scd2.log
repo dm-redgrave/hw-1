@@ -1,0 +1,121 @@
+airflow tasks list earthquakes --tree
+<Task(_PythonDecoratedOperator): extract_to_stg>
+    <Task(_PythonDecoratedOperator): check_quality>
+        <Task(_PythonDecoratedOperator): load_ods>
+            <Task(BashOperator): build_history>
+
+SELECT run_id,
+       max(state) FILTER (WHERE task_id = 'extract_to_stg') AS extract_to_stg,
+       max(state) FILTER (WHERE task_id = 'check_quality') AS check_quality,
+       max(state) FILTER (WHERE task_id = 'load_ods') AS load_ods,
+       max(state) FILTER (WHERE task_id = 'build_history') AS build_history
+FROM task_instance
+WHERE dag_id = 'earthquakes'
+GROUP BY run_id
+ORDER BY run_id;
+           run_id            | extract_to_stg | check_quality |    load_ods     |  build_history
+-----------------------------+----------------+---------------+-----------------+-----------------
+ manual__01_batch_001        | success        | success       | success         | success
+ manual__02_batch_002        | success        | success       | success         | success
+ manual__03_batch_002_repeat | success        | success       | success         | success
+ manual__04_batch_999        | success        | failed        | upstream_failed | upstream_failed
+ manual__05_batch_003        | success        | success       | success         | success
+ manual__06_batch_003_repeat | success        | success       | success         | success
+(6 rows)
+
+manual__03_batch_002_repeat success
+[2026-12-17T01:33:08.081+0000] {earthquakes.py:40} INFO - Batch batch_002, source events: 70
+[2026-12-17T01:33:10.588+0000] {earthquakes.py:68} INFO - Batch batch_002 passed quality checks for 70 events
+[2026-12-17T01:33:12.356+0000] {earthquakes.py:88} INFO - Batch batch_002, inserted or updated: 0, ODS rows: 126, unique IDs: 126
+[2026-12-17T01:33:21.691+0000] {subprocess.py:106} INFO - 01:33:21  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 TOTAL=4
+[2026-12-17T01:33:22.865+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=build_history, run_id=manual__03_batch_002_repeat, execution_date=20261217T013304, start_date=20261217T013313, end_date=20261217T013322
+
+SELECT count(*) AS ods_rows, count(DISTINCT event_id) AS unique_ids
+FROM ods.earthquakes;
+ ods_rows | unique_ids
+----------+------------
+      126 |        126
+(1 row)
+
+SELECT count(*) AS versions, count(*) FILTER (WHERE is_current) AS current_versions
+FROM ods.magnitude_history;
+ versions | current_versions
+----------+------------------
+      126 |              126
+(1 row)
+
+SELECT event_id, magnitude, batch_id, valid_from, valid_to, is_current
+FROM ods.magnitude_history
+WHERE event_id = 'us7000rrd6'
+ORDER BY valid_from;
+  event_id  | magnitude | batch_id  |        valid_from         | valid_to | is_current
+------------+-----------+-----------+---------------------------+----------+------------
+ us7000rrd6 |       4.5 | batch_001 | 2026-04-07 22:11:59.04+00 |          | t
+(1 row)
+
+manual__05_batch_003 success
+[2026-12-17T01:33:49.916+0000] {earthquakes.py:40} INFO - Batch batch_003, source events: 1
+[2026-12-17T01:33:51.773+0000] {earthquakes.py:68} INFO - Batch batch_003 passed quality checks for 1 events
+[2026-12-17T01:33:53.009+0000] {earthquakes.py:88} INFO - Batch batch_003, inserted or updated: 1, ODS rows: 126, unique IDs: 126
+[2026-12-17T01:33:57.386+0000] {subprocess.py:106} INFO - 01:33:57  Running with dbt=1.9.8
+[2026-12-17T01:33:58.940+0000] {subprocess.py:106} INFO - 01:33:58  1 of 4 OK created sql view model ods.magnitude_revisions ....................... [CREATE VIEW in 0.16s]
+[2026-12-17T01:33:59.158+0000] {subprocess.py:106} INFO - 01:33:59  2 of 4 OK created sql table model ods.magnitude_history ........................ [SELECT 127 in 0.21s]
+[2026-12-17T01:33:59.245+0000] {subprocess.py:106} INFO - 01:33:59  3 of 4 PASS current_matches_ods ................................................ [PASS in 0.07s]
+[2026-12-17T01:33:59.290+0000] {subprocess.py:106} INFO - 01:33:59  4 of 4 PASS invalid_intervals .................................................. [PASS in 0.04s]
+[2026-12-17T01:33:59.376+0000] {subprocess.py:106} INFO - 01:33:59  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 TOTAL=4
+[2026-12-17T01:33:59.983+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=build_history, run_id=manual__05_batch_003, execution_date=20261217T013348, start_date=20261217T013354, end_date=20261217T013359
+
+SELECT count(*) AS ods_rows, count(DISTINCT event_id) AS unique_ids
+FROM ods.earthquakes;
+ ods_rows | unique_ids
+----------+------------
+      126 |        126
+(1 row)
+
+SELECT count(*) AS versions, count(*) FILTER (WHERE is_current) AS current_versions
+FROM ods.magnitude_history;
+ versions | current_versions
+----------+------------------
+      127 |              126
+(1 row)
+
+SELECT event_id, magnitude, batch_id, valid_from, valid_to, is_current
+FROM ods.magnitude_history
+WHERE event_id = 'us7000rrd6'
+ORDER BY valid_from;
+  event_id  | magnitude | batch_id  |        valid_from         |         valid_to          | is_current
+------------+-----------+-----------+---------------------------+---------------------------+------------
+ us7000rrd6 |       4.5 | batch_001 | 2026-04-07 22:11:59.04+00 | 2026-04-08 22:11:59.04+00 | f
+ us7000rrd6 |       4.7 | batch_003 | 2026-04-08 22:11:59.04+00 |                           | t
+(2 rows)
+
+manual__06_batch_003_repeat success
+[2026-12-17T01:34:12.248+0000] {earthquakes.py:40} INFO - Batch batch_003, source events: 1
+[2026-12-17T01:34:14.509+0000] {earthquakes.py:68} INFO - Batch batch_003 passed quality checks for 1 events
+[2026-12-17T01:34:15.825+0000] {earthquakes.py:88} INFO - Batch batch_003, inserted or updated: 0, ODS rows: 126, unique IDs: 126
+[2026-12-17T01:34:21.865+0000] {subprocess.py:106} INFO - 01:34:21  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 TOTAL=4
+[2026-12-17T01:34:22.332+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=build_history, run_id=manual__06_batch_003_repeat, execution_date=20261217T013410, start_date=20261217T013416, end_date=20261217T013422
+
+SELECT count(*) AS ods_rows, count(DISTINCT event_id) AS unique_ids
+FROM ods.earthquakes;
+ ods_rows | unique_ids
+----------+------------
+      126 |        126
+(1 row)
+
+SELECT count(*) AS versions, count(*) FILTER (WHERE is_current) AS current_versions
+FROM ods.magnitude_history;
+ versions | current_versions
+----------+------------------
+      127 |              126
+(1 row)
+
+SELECT event_id, magnitude, batch_id, valid_from, valid_to, is_current
+FROM ods.magnitude_history
+WHERE event_id = 'us7000rrd6'
+ORDER BY valid_from;
+  event_id  | magnitude | batch_id  |        valid_from         |         valid_to          | is_current
+------------+-----------+-----------+---------------------------+---------------------------+------------
+ us7000rrd6 |       4.5 | batch_001 | 2026-04-07 22:11:59.04+00 | 2026-04-08 22:11:59.04+00 | f
+ us7000rrd6 |       4.7 | batch_003 | 2026-04-08 22:11:59.04+00 |                           | t
+(2 rows)

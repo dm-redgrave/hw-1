@@ -1,0 +1,36 @@
+[2026-12-17T01:17:57.330+0000] {earthquakes.py:39} INFO - Batch batch_999, source events: 1
+[2026-12-17T01:17:57.507+0000] {taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=earthquakes, task_id=extract_to_stg, run_id=manual__2026-12-17T01:17:47+00:00, execution_date=20261217T011747, start_date=20261217T011756, end_date=20261217T011757
+
+[2026-12-17T01:17:59.829+0000] {taskinstance.py:3336} ERROR - Task failed with exception
+airflow.exceptions.AirflowFailException: Batch batch_999: rows=1, unique IDs=1, invalid coordinates=1, invalid magnitudes=0
+[2026-12-17T01:17:59.867+0000] {taskinstance.py:1242} INFO - Immediate failure requested. Marking task as FAILED. dag_id=earthquakes, task_id=check_quality, run_id=manual__2026-12-17T01:17:47+00:00, execution_date=20261217T011747, start_date=20261217T011759, end_date=20261217T011759
+
+SELECT task_id, state, try_number
+FROM task_instance
+WHERE dag_id = 'earthquakes'
+  AND run_id = 'manual__2026-12-17T01:17:47+00:00'
+ORDER BY start_date;
+    task_id     |      state      | try_number
+----------------+-----------------+------------
+ extract_to_stg | success         |          1
+ check_quality  | failed          |          1
+ load_ods       | upstream_failed |          0
+(3 rows)
+
+SELECT batch_id, payload #>> '{features,0,geometry,coordinates,1}' AS latitude,
+       processed_at IS NOT NULL AS processed
+FROM stg.earthquake_batches
+WHERE batch_id = 'batch_999';
+ batch_id  | latitude | processed
+-----------+----------+-----------
+ batch_999 | 91.0     | f
+(1 row)
+
+
+SELECT count(*) AS total_rows, count(DISTINCT event_id) AS unique_ids,
+       count(*) FILTER (WHERE batch_id = 'batch_999') AS rejected_batch_rows
+FROM ods.earthquakes;
+ total_rows | unique_ids | rejected_batch_rows
+------------+------------+---------------------
+        126 |        126 |                   0
+(1 row)

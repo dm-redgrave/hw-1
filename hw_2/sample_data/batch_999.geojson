@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "count": 1
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "test-invalid-latitude",
+      "properties": {
+        "type": "earthquake",
+        "mag": 5.0,
+        "place": "Test region",
+        "time": 1767225600000,
+        "updated": 1767225660000
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [30.0, 91.0, 10.0]
+      }
+    }
+  ]
+}
